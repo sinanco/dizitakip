@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121426">
+<title>Gece Seansı</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121426;--panel:#1c1f38;--text:#eceaf6;--muted:#9a9cbc;--accent:#ffc857}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:24px 16px}
+h1{font-size:clamp(2.4rem,9vw,4.5rem);line-height:1;margin:0}
+p{color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{font:inherit;color:var(--text);background:var(--panel);border:0;border-radius:99px;padding:8px 16px;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);color:var(--bg);font-weight:700}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 14px;margin-top:24px}
+a{color:inherit;text-decoration:none}
+.poster{aspect-ratio:2/3;width:100%;object-fit:cover;background:var(--panel);border-radius:8px;border-bottom:4px solid var(--c)}
+h3{font-size:1rem;margin:8px 0 0;line-height:1.25}
+small{display:block;color:var(--muted)}
+footer{margin-top:40px;font-size:.8rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Gece Seansı</h1>
+<p id="status">Yükleniyor…</p>
+<nav id="views"></nav><nav id="platforms"></nav><nav id="types"></nav>
+<div id="grid"></div>
+<footer>Veriler TMDB, Türkiye platform bilgisi JustWatch kaynaklıdır. Bu ürün TMDB API’sini kullanır ancak TMDB tarafından onaylanmamıştır.</footer>
+</main>
+<script>
+const colors={Netflix:'#e50914','Disney+':'#2f7bff','Prime Video':'#00c2ff','HBO Max':'#a66bff'};
+const f={view:'latest',platform:'',type:''};
+let data;
+const el=(t,text,cls)=>{const e=document.createElement(t);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+function group(id,key,options){
+  const nav=document.getElementById(id);
+  options.forEach(([value,label])=>{
+    const b=el('button',label);
+    b.setAttribute('aria-pressed',f[key]===value);
+    b.onclick=()=>{f[key]=value;[...nav.children].forEach(c=>c.setAttribute('aria-pressed',c===b));render()};
+    nav.append(b);
+  });
+}
+function render(){
+  const list=data[f.view].filter(i=>(!f.platform||i.platform===f.platform)&&(!f.type||i.type===f.type));
+  const grid=document.getElementById('grid');
+  grid.replaceChildren(...list.map(i=>{
+    const a=el('a');a.href=i.url;a.target='_blank';a.rel='noopener';a.title=i.overview;
+    a.style.setProperty('--c',colors[i.platform]);
+    const img=el(i.poster?'img':'div','', 'poster');
+    if(i.poster){img.src=i.poster;img.alt='';img.loading='lazy'}
+    a.append(img,el('h3',i.title),el('small',i.platform+', '+(i.type==='tv'?'dizi':'film')),
+      el('small',i.what?i.what+' ('+i.added+')':'İlk yayın: '+i.date));
+    return a;
+  }));
+  if(!list.length)grid.append(el('p','Burada henüz bir şey yok. Yeni içerik geldiğinde görünecek.'));
+}
+fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  data=d;
+  document.getElementById('status').textContent='Türkiye kataloğu, son kontrol: '+new Date(d.updated).toLocaleString('tr-TR');
+  group('views','view',[['latest','En yeni yapımlar'],['news','Yeni eklenenler']]);
+  group('platforms','platform',[['','Tüm platformlar'],...Object.keys(colors).map(p=>[p,p])]);
+  group('types','type',[['','Film ve dizi'],['movie','Film'],['tv','Dizi']]);
+  render();
+}).catch(()=>{document.getElementById('status').textContent='Veri henüz yok. GitHub’da “Yenilik kontrolü” işini bir kez çalıştırın.'});
+</script>
+</body>
+</html>
